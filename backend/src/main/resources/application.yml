@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: AUTH-SERVICE
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/vms_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        show_sql: true
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:shubhsinmod@gmail.com}
+    password: ${SPRING_MAIL_PASSWORD:xoaj phju ifni hlac}
+    properties:
+      mail:
+        smtp:
+          auth: ${SPRING_MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${SPRING_MAIL_SMTP_STARTTLS_ENABLE:true}
+
+security:
+  jwt:
+    # A 256-bit key encoded in base64 (or a plain text key of sufficient length)
+    secret: ${JWT_SECRET:vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey}
+    # 15 minutes in milliseconds
+    accessTokenExpiration: ${JWT_ACCESS_TOKEN_EXPIRATION:900000}
+    # 7 days in milliseconds
+    refreshTokenExpiration: ${JWT_REFRESH_TOKEN_EXPIRATION:604800000}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
