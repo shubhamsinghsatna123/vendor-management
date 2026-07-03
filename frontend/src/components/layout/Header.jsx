@@ -196,7 +196,7 @@ export default function Header({ handleSidebarToggle }) {
           </Typography>
 
           {/* Search Bar */}
-          {user?.role !== 'VENDOR' && (
+          {['SUPER_ADMIN', 'ADMIN', 'CLIENT_ADMIN', 'VENDOR_ADMIN', 'RECRUITER'].includes(user?.role) && (
             <Search>
               <SearchIconWrapper>
                 <SearchIcon fontSize="small" />
@@ -213,7 +213,7 @@ export default function Header({ handleSidebarToggle }) {
         <Box display="flex" alignItems="center" gap={1}>
           
           {/* AI Assistant */}
-          {user?.role !== 'VENDOR' && (
+          {['SUPER_ADMIN', 'ADMIN', 'RECRUITER'].includes(user?.role) && (
             <Tooltip title="AI Assistant Chat">
               <IconButton color="inherit" onClick={() => navigate('/ai')} sx={{ color: 'primary.main' }}>
                 <SmartToyIcon />
@@ -231,7 +231,7 @@ export default function Header({ handleSidebarToggle }) {
           </Tooltip>
 
           {/* Settings */}
-          {user?.role !== 'VENDOR' && (
+          {['SUPER_ADMIN', 'ADMIN'].includes(user?.role) && (
             <Tooltip title="Settings">
               <IconButton color="inherit" onClick={() => navigate('/settings')}>
                 <SettingsIcon />

@@ -2,11 +2,9 @@ package com.vms.job.repository;
 
 import com.vms.job.entity.Submission;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     Optional<Submission> findBySubmissionCode(String submissionCode);
     List<Submission> findByVendorId(String vendorId);
@@ -15,6 +13,7 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     List<Submission> findByCandidateId(Long candidateId);
     
     long countByStatus(String status);
+    List<Submission> findByStatus(String status);
     long countByCreatedAtAfter(java.time.LocalDateTime dateTime);
     List<Submission> findTop10ByOrderByCreatedAtDesc();
     

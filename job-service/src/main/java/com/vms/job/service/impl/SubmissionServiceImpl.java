@@ -1,8 +1,6 @@
 package com.vms.job.service.impl;
 
 import com.vms.job.client.ResumeParserClient;
-import com.vms.job.dto.DuplicateCheckRequest;
-import com.vms.job.dto.DuplicateCheckResponse;
 import com.vms.job.dto.ResumeParseResponse;
 import com.vms.job.dto.SubmissionResponse;
 import com.vms.job.entity.Candidate;
@@ -19,7 +17,6 @@ import com.vms.job.util.SecurityUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -33,7 +30,7 @@ public class SubmissionServiceImpl implements SubmissionService {
     private final CandidateRepository candidateRepository;
     private final SubmissionRepository submissionRepository;
     private final ResumeParserClient resumeParserClient;
-    private final com.vms.job.service.NotificationService notificationService;
+    private final com.vms.job.service.NotificationClient notificationClient;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
@@ -117,7 +114,6 @@ public class SubmissionServiceImpl implements SubmissionService {
                     .summary(parsed.getSummary())
                     .primarySkills(parsed.getSkills() != null ? parsed.getSkills().getPrimary_skills() : List.of())
                     .education(educationText)
-                    .createdAt(LocalDateTime.now())
                     .build();
             candidate = candidateRepository.save(candidate);
             log.info("Created new unique candidate record: Candidate ID: {}", candidate.getId());
@@ -143,7 +139,6 @@ public class SubmissionServiceImpl implements SubmissionService {
                 .resumeCode(resumeCode)
                 .status(status)
                 .duplicateReason(duplicateReason)
-                .createdAt(LocalDateTime.now())
                 .build();
 
         Submission saved = submissionRepository.save(submission);
@@ -152,14 +147,14 @@ public class SubmissionServiceImpl implements SubmissionService {
         try {
             String candidateName = candidate != null ? candidate.getName() : parsed.getName();
             if ("DUPLICATE".equals(status)) {
-                notificationService.createNotification(vendorId, "Duplicate Profile Flagged", 
+                notificationClient.createNotification(vendorId, "Duplicate Profile Flagged", 
                         "Candidate " + candidateName + " flagged as DUPLICATE for job " + job.getJobTitle() + ". Reason: " + duplicateReason);
-                notificationService.createNotification("admin", "Duplicate Submission Alert", 
+                notificationClient.createNotification("admin", "Duplicate Submission Alert", 
                         "Vendor " + vendorId + " submitted duplicate profile " + candidateName + " for job " + job.getJobTitle());
             } else {
-                notificationService.createNotification(vendorId, "Submission Completed", 
+                notificationClient.createNotification(vendorId, "Submission Completed", 
                         "Candidate " + candidateName + " successfully submitted for job " + job.getJobTitle() + " with code " + submissionCode);
-                notificationService.createNotification("admin", "New Candidate Submitted", 
+                notificationClient.createNotification("admin", "New Candidate Submitted", 
                         "Vendor " + vendorId + " submitted candidate " + candidateName + " for job " + job.getJobTitle());
             }
         } catch (Exception ex) {
@@ -264,5 +259,50 @@ public class SubmissionServiceImpl implements SubmissionService {
                 .duplicateReason(duplicateReason)
                 .createdAt(sub.getCreatedAt())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public SubmissionResponse updateSubmissionStatus(String submissionCode, String status, String notes) {
+        Submission sub = submissionRepository.findBySubmissionCode(submissionCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Submission not found with code: " + submissionCode));
+
+        String oldStatus = sub.getStatus();
+        String targetStatus = status.toUpperCase().trim();
+
+        // Security check: Only Admin or Recruiter can change submission status
+        String role = SecurityUtils.getLoggedInRole();
+        if (!"ADMIN".equalsIgnoreCase(role) && !"RECRUITER".equalsIgnoreCase(role)) {
+            throw new org.springframework.security.access.AccessDeniedException("Access Denied: Only Admins or Recruiters can change candidate submission status.");
+        }
+
+        // Apply state transition checks if needed (optional but good practice)
+        sub.setStatus(targetStatus);
+        if (notes != null && !notes.isBlank()) {
+            sub.setDuplicateReason(notes);
+        }
+
+        Submission saved = submissionRepository.save(sub);
+
+        // Dispatch notifications
+        try {
+            Job job = jobRepository.findById(sub.getJobId()).orElse(null);
+            String jobTitle = job != null ? job.getJobTitle() : "Job Requisition";
+
+            // 1. Notify the vendor who submitted the candidate
+            notificationClient.createNotification(sub.getVendorId(), "Candidate Status Transition",
+                    "Candidate submission for job '" + jobTitle + "' has been updated to " + targetStatus + ".");
+
+            // 2. Notify the Recruiter/Admins
+            notificationClient.createNotification("admin", "ATS Submission Advanced",
+                    "Submission " + submissionCode + " updated from " + oldStatus + " to " + targetStatus + ".");
+        } catch (Exception e) {
+            log.error("Failed to propagate ATS status notifications: {}", e.getMessage());
+        }
+
+        Candidate candidate = candidateRepository.findById(sub.getCandidateId()).orElse(null);
+        Job job = jobRepository.findById(sub.getJobId()).orElse(null);
+
+        return mapToResponse(saved, job, candidate);
     }
 }

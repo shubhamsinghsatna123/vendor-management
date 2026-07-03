@@ -11,7 +11,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 // Auth Pages
 import Login from './pages/Login';
-import Register from './pages/Register';
+import InitialSetup from './pages/InitialSetup';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import ChangePassword from './pages/ChangePassword';
@@ -31,6 +31,8 @@ import SubmissionKanban from './pages/submissions/SubmissionKanban';
 import ReportsDashboard from './pages/reports/ReportsDashboard';
 import UserProfile from './pages/UserProfile';
 import SettingsPage from './pages/SettingsPage';
+import RecruiterList from './pages/recruiters/RecruiterList';
+import AdminList from './pages/admins/AdminList';
 
 // AI Pages
 import AiDashboard from './pages/ai/AiDashboard';
@@ -57,41 +59,51 @@ const AppRoutes = () => {
     <Routes>
       {/* Public routes (No header/sidebar) */}
       <Route path="/login" element={!user ? <Login /> : <Navigate to="/dashboard" />} />
-      <Route path="/register" element={!user ? <Register /> : <Navigate to="/dashboard" />} />
+      <Route path="/superadmin" element={<InitialSetup />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/unauthorized" element={<Unauthorized />} />
 
       {/* Protected routes wrapped in AppLayout */}
-      <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'CLIENT', 'VENDOR', 'RECRUITER']} />}>
+      <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'CLIENT_ADMIN', 'CLIENT_USER', 'VENDOR_ADMIN', 'RECRUITER']} />}>
         <Route element={<AppLayout />}>
           {/* Available to All Roles */}
           <Route path="/dashboard" element={<ErrorBoundary><Dashboard /></ErrorBoundary>} />
           <Route path="/change-password" element={<ErrorBoundary><ChangePassword /></ErrorBoundary>} />
           <Route path="/profile" element={<ErrorBoundary><UserProfile /></ErrorBoundary>} />
-          <Route path="/settings" element={<ErrorBoundary><SettingsPage /></ErrorBoundary>} />
           
-          {/* Recruiter / Admin / Client / Vendor Pages */}
-          <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR']} />}>
+          {/* Super Admin / Admin Only */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN']} />}>
+            <Route path="/settings" element={<ErrorBoundary><SettingsPage /></ErrorBoundary>} />
+            <Route path="/admins" element={<ErrorBoundary><AdminList /></ErrorBoundary>} />
+          </Route>
+          
+          {/* Recruiter / Admin / Client / Vendor Jobs Pages */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT_ADMIN', 'CLIENT_USER', 'VENDOR_ADMIN']} />}>
             <Route path="/jobs" element={<ErrorBoundary><JobList /></ErrorBoundary>} />
             <Route path="/jobs/:jobCode" element={<ErrorBoundary><JobDetails /></ErrorBoundary>} />
           </Route>
 
           {/* Recruiter / Admin Pages */}
-          <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'RECRUITER']} />}>
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECRUITER']} />}>
             <Route path="/vendors" element={<ErrorBoundary><VendorList /></ErrorBoundary>} />
             <Route path="/duplicates" element={<ErrorBoundary><DuplicateList /></ErrorBoundary>} />
-            <Route path="/analytics" element={<ErrorBoundary><ReportsDashboard /></ErrorBoundary>} />
           </Route>
 
-          {/* Recruiter / Admin / Vendor Pages */}
-          <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'RECRUITER', 'VENDOR']} />}>
+          {/* Super Admin / Admin / Vendor Admin (since VENDOR_ADMIN can manage recruiters) */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'VENDOR_ADMIN']} />}>
+            <Route path="/recruiters" element={<ErrorBoundary><RecruiterList /></ErrorBoundary>} />
+          </Route>
+
+          {/* Recruiter / Admin / Client Admin Candidates and Reports */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT_ADMIN']} />}>
             <Route path="/candidates" element={<ErrorBoundary><CandidateList /></ErrorBoundary>} />
             <Route path="/reports" element={<ErrorBoundary><ReportsDashboard /></ErrorBoundary>} />
+            <Route path="/analytics" element={<ErrorBoundary><ReportsDashboard /></ErrorBoundary>} />
           </Route>
           
           {/* AI Tools */}
-          <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'RECRUITER']} />}>
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'RECRUITER']} />}>
             <Route path="/ai" element={<ErrorBoundary><AiDashboard /></ErrorBoundary>} />
             <Route path="/ai/resume-parser" element={<ErrorBoundary><ResumeParser /></ErrorBoundary>} />
             <Route path="/ai/jd-generator" element={<ErrorBoundary><JobDescriptionGenerator /></ErrorBoundary>} />
@@ -99,13 +111,13 @@ const AppRoutes = () => {
             <Route path="/ai/skill-extractor" element={<ErrorBoundary><SkillExtraction /></ErrorBoundary>} />
           </Route>
 
-          {/* Vendor / Admin Pages */}
-          <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'VENDOR']} />}>
+          {/* Vendor Admin / Recruiter / Admin Resume Upload */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'VENDOR_ADMIN', 'RECRUITER']} />}>
             <Route path="/resumes/upload" element={<ErrorBoundary><UploadResume /></ErrorBoundary>} />
           </Route>
 
-          {/* Vendor / Admin / Recruiter Submissions */}
-          <Route element={<ProtectedRoutes allowedRoles={['ADMIN', 'VENDOR', 'RECRUITER']} />}>
+          {/* Vendor Admin / Recruiter / Admin Submissions */}
+          <Route element={<ProtectedRoutes allowedRoles={['SUPER_ADMIN', 'ADMIN', 'VENDOR_ADMIN', 'RECRUITER']} />}>
             <Route path="/submissions" element={<ErrorBoundary><SubmissionKanban /></ErrorBoundary>} />
           </Route>
           

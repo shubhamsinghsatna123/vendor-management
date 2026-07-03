@@ -1,0 +1,203 @@
+version: '3.8'
+
+services:
+  # 1. Databases
+  vms-mysql:
+    image: mysql:8.0
+    container_name: vms-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - vms-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 10s
+      retries: 5
+
+  vms-redis:
+    image: redis:7-alpine
+    container_name: vms-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - vms-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      timeout: 5s
+      retries: 3
+
+  # 2. API Gateway
+  api-gateway:
+    build:
+      context: ./api-gateway
+    container_name: api-gateway
+    ports:
+      - "9000:9000"
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - AUTH_SERVICE_URL=http://auth-service:8080
+      - JOB_SERVICE_URL=http://job-service:8081
+      - VENDOR_SERVICE_URL=http://vendor-service:8082
+      - RESUME_SERVICE_URL=http://resume-service:8083
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8085
+      - ONBOARDING_SERVICE_URL=http://onboarding-service:8086
+      - AI_SERVICE_URL=http://ai-service:8084
+    depends_on:
+      - auth-service
+      - job-service
+      - vendor-service
+      - resume-service
+      - notification-service
+      - onboarding-service
+    networks:
+      - vms-network
+
+  # 3. Auth Service
+  auth-service:
+    build:
+      context: ./backend
+    container_name: auth-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vms-mysql:3306/vms_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - JWT_SECRET=vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+      - FRONTEND_URL=http://localhost:5173
+    depends_on:
+      vms-mysql:
+        condition: service_healthy
+    networks:
+      - vms-network
+
+  # 4. Job Service
+  job-service:
+    build:
+      context: ./job-service
+    container_name: job-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vms-mysql:3306/vms_job_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - GATEWAY_URL=http://api-gateway:9000
+      - JWT_SECRET=vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+    depends_on:
+      vms-mysql:
+        condition: service_healthy
+      api-gateway:
+        condition: service_started
+    networks:
+      - vms-network
+
+  # 5. Vendor Service
+  vendor-service:
+    build:
+      context: ./vendor-service
+    container_name: vendor-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vms-mysql:3306/vms_vendor_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - JWT_SECRET=vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+    depends_on:
+      vms-mysql:
+        condition: service_healthy
+    networks:
+      - vms-network
+
+  # 6. Resume Service
+  resume-service:
+    build:
+      context: ./resume-service
+    container_name: resume-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vms-mysql:3306/vms_resume_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - JWT_SECRET=vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+    depends_on:
+      vms-mysql:
+        condition: service_healthy
+    networks:
+      - vms-network
+
+  # 7. Notification Service
+  notification-service:
+    build:
+      context: ./notification-service
+    container_name: notification-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vms-mysql:3306/vms_notification_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - JWT_SECRET=vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+    depends_on:
+      vms-mysql:
+        condition: service_healthy
+    networks:
+      - vms-network
+
+  # 8. Onboarding Service
+  onboarding-service:
+    build:
+      context: ./onboarding-service
+    container_name: onboarding-service
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vms-mysql:3306/vms_onboarding_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=root
+      - JWT_SECRET=vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8085
+      - AUTH_SERVICE_URL=http://auth-service:8080
+    depends_on:
+      vms-mysql:
+        condition: service_healthy
+      notification-service:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks:
+      - vms-network
+
+  # 9. AI Service
+  ai-service:
+    build:
+      context: ./ai-service
+    container_name: ai-service
+    environment:
+      - REDIS_HOST=vms-redis
+      - REDIS_PORT=6379
+      - GROQ_API_KEY=dummy-key
+      - GEMINI_API_KEY=dummy-key
+    depends_on:
+      - vms-redis
+    networks:
+      - vms-network
+
+  # 10. Frontend
+  frontend:
+    build:
+      context: ./frontend
+    container_name: vms-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - vms-network
+
+volumes:
+  mysql_data:
+
+networks:
+  vms-network:
+    driver: bridge

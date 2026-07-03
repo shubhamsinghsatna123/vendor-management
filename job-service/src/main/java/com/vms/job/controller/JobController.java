@@ -24,7 +24,7 @@ public class JobController {
     private final JobService jobService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Create a Job and auto-generate the JD via FastAPI")
     public ResponseEntity<ApiResponse<JobResponse>> createJob(@Valid @RequestBody JobRequest request) {
         log.info("REST Request to create job: '{}'", request.getJobTitle());
@@ -75,7 +75,7 @@ public class JobController {
     }
 
     @PatchMapping("/{jobCode}/publish")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Publish a Job position")
     public ResponseEntity<ApiResponse<JobResponse>> publishJob(@PathVariable String jobCode) {
         JobResponse response = jobService.publishJob(jobCode);
@@ -90,7 +90,7 @@ public class JobController {
     }
 
     @PutMapping("/{jobCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Update an existing Job position draft")
     public ResponseEntity<ApiResponse<JobResponse>> updateJob(
             @PathVariable String jobCode, 
@@ -108,7 +108,7 @@ public class JobController {
     }
 
     @DeleteMapping("/{jobCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Delete an existing Job position")
     public ResponseEntity<ApiResponse<Void>> deleteJob(@PathVariable String jobCode) {
         log.info("REST Request to delete job: '{}'", jobCode);
@@ -123,7 +123,7 @@ public class JobController {
     }
 
     @PatchMapping("/{jobCode}/close")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Close a Job position requisition")
     public ResponseEntity<ApiResponse<JobResponse>> closeJob(@PathVariable String jobCode) {
         log.info("REST Request to close job: '{}'", jobCode);

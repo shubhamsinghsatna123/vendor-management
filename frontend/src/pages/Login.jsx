@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Box, Typography, TextField, Button, Paper, Link, Alert, InputAdornment, IconButton } from '@mui/material';
+import { Container, Box, Typography, TextField, Button, Paper, Link, Alert, InputAdornment, IconButton, Checkbox, FormControlLabel } from '@mui/material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
-import LoginIcon from '@mui/icons-material/Login';
+import BusinessIcon from '@mui/icons-material/Business';
 
 export default function Login() {
   const { login } = useAuth();
@@ -14,6 +14,7 @@ export default function Login() {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -40,23 +41,37 @@ export default function Login() {
 
     try {
       await login(usernameOrEmail, password);
+      // Remember me logic can be stored locally if desired
+      if (rememberMe) {
+        localStorage.setItem('vms_remembered_user', usernameOrEmail);
+      } else {
+        localStorage.removeItem('vms_remembered_user');
+      }
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed. Please verify your credentials.');
+      setError(err.response?.data?.message || err.message || 'Login failed. Please verify your credentials.');
     }
   };
+
+  useEffect(() => {
+    const savedUser = localStorage.getItem('vms_remembered_user');
+    if (savedUser) {
+      setUsernameOrEmail(savedUser);
+      setRememberMe(true);
+    }
+  }, []);
 
   return (
     <Container maxWidth="xs">
       <Box sx={{ mt: 10, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Paper sx={{ p: 4, width: '100%', borderRadius: 3 }}>
+        <Paper sx={{ p: 4, width: '100%', borderRadius: 3, boxShadow: '0 8px 24px rgba(0,0,0,0.05)' }}>
           <Box display="flex" flexDirection="column" alignItems="center" mb={3}>
-            <LoginIcon color="primary" sx={{ fontSize: 44, mb: 1.5 }} />
-            <Typography variant="h5" fontWeight="bold">
-              Sign In
+            <BusinessIcon color="primary" sx={{ fontSize: 48, mb: 1 }} />
+            <Typography variant="h5" fontWeight="800" color="primary.main" sx={{ letterSpacing: '-0.5px' }}>
+              CEIPAL VMS
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Welcome back to VMS Portal
+            <Typography variant="caption" color="text.secondary">
+              Staffing Requisitions & Vendor Management Portal
             </Typography>
           </Box>
 
@@ -99,8 +114,19 @@ export default function Login() {
               }}
             />
             
-            <Box display="flex" justifyContent="flex-end" sx={{ mt: 1, mb: 2 }}>
-              <Link href="/forgot-password" variant="body2" sx={{ textDecoration: 'none' }}>
+            <Box display="flex" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5, mb: 2 }}>
+              <FormControlLabel
+                control={
+                  <Checkbox 
+                    value="remember" 
+                    color="primary" 
+                    checked={rememberMe} 
+                    onChange={(e) => setRememberMe(e.target.checked)} 
+                  />
+                }
+                label={<Typography variant="body2">Remember Me</Typography>}
+              />
+              <Link href="/forgot-password" variant="body2" sx={{ textDecoration: 'none', fontWeight: 600 }}>
                 Forgot Password?
               </Link>
             </Box>
@@ -110,19 +136,10 @@ export default function Login() {
               fullWidth
               variant="contained"
               color="primary"
-              sx={{ py: 1.25, fontSize: '0.95rem', mb: 2 }}
+              sx={{ py: 1.25, fontSize: '0.95rem', mb: 1, fontWeight: 'bold' }}
             >
               Sign In
             </Button>
-
-            <Box textAlign="center">
-              <Typography variant="body2" color="text.secondary">
-                Don't have an account?{' '}
-                <Link href="/register" sx={{ textDecoration: 'none', fontWeight: 'bold' }}>
-                  Sign Up
-                </Link>
-              </Typography>
-            </Box>
           </Box>
         </Paper>
       </Box>

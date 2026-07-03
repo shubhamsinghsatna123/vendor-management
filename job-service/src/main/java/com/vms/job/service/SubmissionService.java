@@ -8,4 +8,5 @@ public interface SubmissionService {
     SubmissionResponse getSubmissionByCode(String submissionCode);
     List<SubmissionResponse> getSubmissionsByVendor(String vendorId);
     List<SubmissionResponse> getSubmissionsByJob(String jobCode);
+    SubmissionResponse updateSubmissionStatus(String submissionCode, String status, String notes);
 }

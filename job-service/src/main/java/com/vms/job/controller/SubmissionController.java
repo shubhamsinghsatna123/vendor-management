@@ -29,7 +29,7 @@ public class SubmissionController {
     private final SubmissionService submissionService;
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'VENDOR')")
     @Operation(summary = "Submit a candidate for a Job position by uploading their resume and linking it to an uploaded resumeCode")
     public ResponseEntity<ApiResponse<SubmissionResponse>> submitCandidate(
             @RequestParam("file") MultipartFile file,
@@ -84,7 +84,7 @@ public class SubmissionController {
     }
 
     @GetMapping("/{submissionCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDOR', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'VENDOR', 'RECRUITER')")
     @Operation(summary = "Get Candidate Submission details by unique submission code")
     public ResponseEntity<ApiResponse<SubmissionResponse>> getSubmissionByCode(
             @PathVariable String submissionCode,
@@ -108,7 +108,7 @@ public class SubmissionController {
     }
 
     @GetMapping("/vendor/{vendorId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'VENDOR')")
     @Operation(summary = "List all Candidate Submissions uploaded by a specific vendor ID")
     public ResponseEntity<ApiResponse<List<SubmissionResponse>>> getSubmissionsByVendor(
             @PathVariable String vendorId,
@@ -132,7 +132,7 @@ public class SubmissionController {
     }
 
     @GetMapping("/job/{jobCode}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "List all Candidate Submissions uploaded against a specific Job (Admin/Recruiter only)")
     public ResponseEntity<ApiResponse<List<SubmissionResponse>>> getSubmissionsByJob(@PathVariable String jobCode) {
         List<SubmissionResponse> subs = submissionService.getSubmissionsByJob(jobCode);
@@ -141,6 +141,25 @@ public class SubmissionController {
                 .success(true)
                 .message("Job submissions retrieved successfully.")
                 .data(subs)
+                .build();
+
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @PatchMapping("/{submissionCode}/status")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
+    @Operation(summary = "Update candidate submission status workflow state")
+    public ResponseEntity<ApiResponse<SubmissionResponse>> updateSubmissionStatus(
+            @PathVariable String submissionCode,
+            @RequestParam("status") String status,
+            @RequestParam(value = "notes", required = false) String notes) {
+        
+        SubmissionResponse response = submissionService.updateSubmissionStatus(submissionCode, status, notes);
+
+        ApiResponse<SubmissionResponse> apiResponse = ApiResponse.<SubmissionResponse>builder()
+                .success(true)
+                .message("Submission workflow state updated to " + status)
+                .data(response)
                 .build();
 
         return ResponseEntity.ok(apiResponse);

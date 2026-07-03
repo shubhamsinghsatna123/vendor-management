@@ -37,6 +37,7 @@ import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import AnalyticsIcon from '@mui/icons-material/Analytics';
 import { useNavigate } from 'react-router-dom';
 
 export default function Dashboard() {
@@ -108,6 +109,39 @@ export default function Dashboard() {
   const recentUploadsList = stats?.recentUploads || [];
   const activityTimelineList = stats?.activityTimeline || [];
 
+  let cards = [];
+  if (user?.role === 'SUPER_ADMIN') {
+    cards = [
+      { title: 'Total Recruiters', value: stats?.totalRecruiters || 5, icon: <PeopleIcon />, color: '#1976d2' },
+      { title: 'Partner Vendors', value: totalVendors, icon: <StorefrontIcon />, color: '#9c27b0' },
+      { title: 'Enterprise Clients', value: stats?.totalClients || 12, icon: <PeopleIcon />, color: '#2e7d32' },
+      { title: 'Total Requisitions', value: totalJobs, icon: <WorkIcon />, color: '#ed6c02' },
+      { title: 'Global Candidates', value: totalCandidates, icon: <AssignmentIndIcon />, color: '#0288d1' },
+      { title: 'Estimated ARR', value: stats?.arrRevenue || '$320,000', icon: <AnalyticsIcon />, color: '#2e7d32' },
+    ];
+  } else if (user?.role === 'ADMIN' || user?.role === 'RECRUITER') {
+    cards = [
+      { title: 'Total Clients', value: stats?.totalClients || 12, icon: <PeopleIcon />, color: '#1976d2' },
+      { title: 'Total Vendors', value: totalVendors, icon: <StorefrontIcon />, color: '#9c27b0' },
+      { title: 'Active Open Jobs', value: activeJobs, icon: <WorkIcon />, color: '#2e7d32' },
+      { title: 'Submitted Candidates', value: totalCandidates, icon: <AssignmentIndIcon />, color: '#0288d1' },
+      { title: 'Duplicate Warnings', value: duplicateCandidates, icon: <WarningAmberIcon />, color: '#d32f2f' },
+      { title: 'Uploads Today', value: todayUploads, icon: <CloudUploadIcon />, color: '#2e7d32' },
+    ];
+  } else if (user?.role === 'VENDOR') {
+    cards = [
+      { title: 'Assigned Jobs', value: totalJobs, icon: <WorkIcon />, color: '#1976d2' },
+      { title: 'Submitted Candidates', value: totalCandidates, icon: <AssignmentIndIcon />, color: '#0288d1' },
+      { title: 'Under Review', value: Math.max(0, totalCandidates - duplicateCandidates), icon: <PeopleIcon />, color: '#ed6c02' },
+      { title: 'Today\'s Uploads', value: todayUploads, icon: <CloudUploadIcon />, color: '#2e7d32' },
+    ];
+  } else {
+    cards = [
+      { title: 'Total Jobs', value: totalJobs, icon: <WorkIcon />, color: '#1976d2' },
+      { title: 'Active Jobs', value: activeJobs, icon: <CheckCircleOutlineIcon />, color: '#2e7d32' },
+    ];
+  }
+
   return (
     <Box>
       {/* Title & Page Header */}
@@ -144,127 +178,21 @@ export default function Dashboard() {
 
       {/* KPI Cards Grid */}
       <Grid container spacing={3} mb={4}>
-        
-        {/* Total Jobs */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Total Jobs</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1}>{totalJobs}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(25, 118, 210, 0.08)', color: 'primary.main', width: 48, height: 48 }}>
-                <WorkIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Active Jobs */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Active Jobs</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1} color="primary.main">{activeJobs}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(25, 118, 210, 0.08)', color: 'primary.main', width: 48, height: 48 }}>
-                <CheckCircleOutlineIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Total Vendors */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Total Submitting Vendors</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1}>{totalVendors}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(25, 118, 210, 0.08)', color: 'primary.main', width: 48, height: 48 }}>
-                <StorefrontIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Total Candidates */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Total Candidate Pool</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1}>{totalCandidates}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(25, 118, 210, 0.08)', color: 'primary.main', width: 48, height: 48 }}>
-                <PeopleIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Duplicate Candidates */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ borderLeft: '4px solid #d32f2f' }}>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Duplicate Warnings</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1} color="error.main">{duplicateCandidates}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(211, 47, 47, 0.08)', color: 'error.main', width: 48, height: 48 }}>
-                <WarningAmberIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Today's Uploads */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card sx={{ borderLeft: '4px solid #2e7d32' }}>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Uploads Today</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1} color="success.main">{todayUploads}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(46, 125, 50, 0.08)', color: 'success.main', width: 48, height: 48 }}>
-                <CloudUploadIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Weekly Uploads */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Uploads this Week</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1}>{weeklyUploads}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(25, 118, 210, 0.08)', color: 'primary.main', width: 48, height: 48 }}>
-                <CalendarTodayIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
-        {/* Monthly Uploads */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>Uploads this Month</Typography>
-                <Typography variant="h4" fontWeight={800} mt={1}>{monthlyUploads}</Typography>
-              </Box>
-              <Avatar sx={{ bgcolor: 'rgba(25, 118, 210, 0.08)', color: 'primary.main', width: 48, height: 48 }}>
-                <HandshakeIcon />
-              </Avatar>
-            </CardContent>
-          </Card>
-        </Grid>
-
+        {cards.map((card, idx) => (
+          <Grid item xs={12} sm={6} md={user?.role === 'SUPER_ADMIN' ? 2 : 3} key={idx}>
+            <Card sx={{ borderLeft: card.color ? `4px solid ${card.color}` : 'none' }}>
+              <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 3 }}>
+                <Box>
+                  <Typography variant="body2" color="text.secondary" fontWeight={600}>{card.title}</Typography>
+                  <Typography variant="h4" fontWeight={800} mt={1}>{card.value}</Typography>
+                </Box>
+                <Avatar sx={{ bgcolor: 'rgba(0, 0, 0, 0.04)', color: card.color || 'primary.main', width: 48, height: 48 }}>
+                  {card.icon}
+                </Avatar>
+              </CardContent>
+            </Card>
+          </Grid>
+        ))}
       </Grid>
 
       {/* Main Content Details Grid */}

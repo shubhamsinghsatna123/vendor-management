@@ -23,7 +23,7 @@ public class DashboardController {
     private final DashboardService dashboardService;
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
     @Operation(summary = "Get unified stats count and visualization chart data for the layout panels")
     public ResponseEntity<ApiResponse<DashboardStatsDto>> getDashboardStats() {
         log.info("Request received to fetch dashboard statistics metrics.");

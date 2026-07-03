@@ -31,7 +31,7 @@ public class ReportController {
     private final SubmissionRepository submissionRepository;
 
     @GetMapping("/vendors")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Get report list of Vendor partner performance")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getVendorReport() {
         log.info("Generating Vendor partner performance metrics report...");
@@ -69,7 +69,7 @@ public class ReportController {
     }
 
     @GetMapping("/jobs")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER', 'CLIENT')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT')")
     @Operation(summary = "Get report analysis of Job requisitions")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getJobReport() {
         log.info("Generating Job Requisitions analysis metrics...");
@@ -94,7 +94,7 @@ public class ReportController {
     }
 
     @GetMapping("/candidates")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Get report details of Candidate source pipelines")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getCandidateReport() {
         log.info("Generating Candidate pool analysis metrics report...");
@@ -118,7 +118,7 @@ public class ReportController {
     }
 
     @GetMapping("/duplicates")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     @Operation(summary = "Get report logs of Candidate Duplicate warnings matches")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getDuplicateReport() {
         log.info("Generating Duplicate matches metrics report...");
@@ -151,7 +151,7 @@ public class ReportController {
     }
 
     @GetMapping("/submissions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'VENDOR')")
     @Operation(summary = "Get report analysis of submissions status pipeline")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getSubmissionReport() {
         String role = SecurityUtils.getLoggedInRole();

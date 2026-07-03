@@ -44,6 +44,7 @@ import ToggleOnIcon from '@mui/icons-material/ToggleOn';
 import ToggleOffIcon from '@mui/icons-material/ToggleOff';
 import BusinessIcon from '@mui/icons-material/Business';
 import DownloadIcon from '@mui/icons-material/Download';
+import KeyIcon from '@mui/icons-material/Key';
 
 export default function VendorList() {
   const { user } = useAuth();
@@ -170,6 +171,17 @@ export default function VendorList() {
   const handleOpenDeleteDialog = (vendor) => {
     setSelectedVendor(vendor);
     setDeleteDialogOpen(true);
+  };
+
+  const handleResetPassword = async (vendor) => {
+    try {
+      setApiError('');
+      const API = (await import('../../services/api')).default;
+      const res = await API.post('/api/auth/forgot-password', { email: vendor.email });
+      alert(`A password reset link was successfully dispatched to ${vendor.email}.`);
+    } catch (err) {
+      alert('Failed to reset vendor password: ' + (err.response?.data?.message || err.message));
+    }
   };
 
   const handleDeleteConfirm = async () => {
@@ -375,6 +387,11 @@ export default function VendorList() {
                         <Tooltip title="Modify Details">
                           <IconButton size="small" color="secondary" onClick={() => handleOpenForm(vendor)}>
                             <EditIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title="Reset Password">
+                          <IconButton size="small" color="warning" onClick={() => handleResetPassword(vendor)}>
+                            <KeyIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
                         <Tooltip title="Delete Account">

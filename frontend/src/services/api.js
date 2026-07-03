@@ -8,33 +8,18 @@ const API = axios.create({
   },
 });
 
-// Interceptor to add access token to headers of outgoing requests and dynamically route to ports
+// Interceptor to add access token to headers of outgoing requests
 API.interceptors.request.use(
   (config) => {
-    // Dynamic microservice port resolver
-    let baseURL = 'http://localhost:8080'; // default auth-service
-    
-    if (
-      config.url.startsWith('/api/jobs') || 
-      config.url.startsWith('/api/submissions') || 
-      config.url.startsWith('/api/dashboard') || 
-      config.url.startsWith('/api/candidates') || 
-      config.url.startsWith('/api/notifications') ||
-      config.url.startsWith('/api/reports')
-    ) {
-      baseURL = 'http://localhost:8081'; // job-service
-    } else if (config.url.startsWith('/api/vendors')) {
-      baseURL = 'http://localhost:8082'; // vendor-service
-    } else if (config.url.startsWith('/api/resumes')) {
-      baseURL = 'http://localhost:8083'; // resume-service
-    }
+    // Port 9000 is our centralized API Gateway (loaded from env)
+    const baseURL = import.meta.env.VITE_API_GATEWAY_URL || 'http://localhost:9000';
 
     // Prepend host URL if not already an absolute path
     if (!/^https?:\/\//i.test(config.url)) {
       config.url = baseURL + config.url;
     }
 
-    const token = localStorage.getItem('accessToken');
+    const token = sessionStorage.getItem('accessToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -60,27 +45,28 @@ API.interceptors.response.use(
     // Handle 401 Unauthorized (Automatic token refresh lifecycle)
     if (status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refreshToken');
+      const refreshToken = sessionStorage.getItem('refreshToken');
       
       if (refreshToken) {
         try {
-          // Call refresh token endpoint directly (Port 8080 auth-service)
-          const response = await axios.post('http://localhost:8080/api/auth/refresh', {
+          // Call refresh token endpoint through the API Gateway
+          const gatewayUrl = import.meta.env.VITE_API_GATEWAY_URL || 'http://localhost:9000';
+          const response = await axios.post(`${gatewayUrl}/api/auth/refresh`, {
             refreshToken: refreshToken,
           });
           
           const { accessToken, refreshToken: newRefreshToken } = response.data;
           
-          localStorage.setItem('accessToken', accessToken);
-          localStorage.setItem('refreshToken', newRefreshToken);
+          sessionStorage.setItem('accessToken', accessToken);
+          sessionStorage.setItem('refreshToken', newRefreshToken);
           
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
           return API(originalRequest);
         } catch (refreshError) {
           console.error("Refresh token expired or invalid. Logging user out...", refreshError);
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('user');
+          sessionStorage.removeItem('accessToken');
+          sessionStorage.removeItem('refreshToken');
+          sessionStorage.removeItem('user');
           globalNavigate('/login?expired=true');
           return Promise.reject(refreshError);
         }

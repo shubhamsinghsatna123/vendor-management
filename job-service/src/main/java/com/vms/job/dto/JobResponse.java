@@ -31,5 +31,6 @@ public class JobResponse {
     private List<String> benefits;
     private String status;
     private String assignedRecruiterId;
+    private List<String> assignedVendorIds;
     private LocalDateTime createdAt;
 }

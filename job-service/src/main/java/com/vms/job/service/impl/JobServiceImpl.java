@@ -15,7 +15,6 @@ import com.vms.job.util.SecurityUtils;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -71,7 +70,7 @@ public class JobServiceImpl implements JobService {
                 .benefits(genRes.getBenefits())
                 .status("DRAFT")
                 .assignedRecruiterId("RECRUITER".equalsIgnoreCase(role) ? recruiterId : null)
-                .createdAt(LocalDateTime.now())
+                .assignedVendorIds(request.getAssignedVendorIds())
                 .build();
 
         Job savedJob = jobRepository.save(job);
@@ -86,8 +85,10 @@ public class JobServiceImpl implements JobService {
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found with code: " + jobCode));
 
         String role = SecurityUtils.getLoggedInRole();
-        if ("VENDOR".equalsIgnoreCase(role) && !"PUBLISHED".equals(job.getStatus())) {
-            throw new ResourceNotFoundException("Job not found with code: " + jobCode);
+        if ("VENDOR".equalsIgnoreCase(role)) {
+            if (!"PUBLISHED".equals(job.getStatus()) || job.getAssignedVendorIds() == null || !job.getAssignedVendorIds().contains(SecurityUtils.getLoggedInUsername())) {
+                throw new org.springframework.security.access.AccessDeniedException("Access denied: You are not assigned to this job.");
+            }
         }
         assertRecruiterOwns(job);
 
@@ -99,7 +100,10 @@ public class JobServiceImpl implements JobService {
         String role = SecurityUtils.getLoggedInRole();
         List<Job> jobs;
         if ("VENDOR".equalsIgnoreCase(role)) {
-            jobs = jobRepository.findAllByStatus("PUBLISHED");
+            String vendorEmail = SecurityUtils.getLoggedInUsername();
+            jobs = jobRepository.findAllByStatus("PUBLISHED").stream()
+                    .filter(j -> j.getAssignedVendorIds() != null && j.getAssignedVendorIds().contains(vendorEmail))
+                    .collect(Collectors.toList());
         } else if ("RECRUITER".equalsIgnoreCase(role)) {
             jobs = jobRepository.findByAssignedRecruiterId(SecurityUtils.getLoggedInUserId());
         } else {
@@ -148,6 +152,7 @@ public class JobServiceImpl implements JobService {
         job.setPriority(request.getPriority());
         job.setPrimarySkills(request.getPrimarySkills());
         job.setSecondarySkills(request.getSecondarySkills());
+        job.setAssignedVendorIds(request.getAssignedVendorIds());
 
         Job saved = jobRepository.save(job);
         return mapToResponse(saved);
@@ -194,6 +199,7 @@ public class JobServiceImpl implements JobService {
                 .benefits(job.getBenefits())
                 .status(job.getStatus())
                 .assignedRecruiterId(job.getAssignedRecruiterId())
+                .assignedVendorIds(job.getAssignedVendorIds())
                 .createdAt(job.getCreatedAt())
                 .build();
     }

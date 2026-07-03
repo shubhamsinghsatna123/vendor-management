@@ -18,12 +18,19 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.RestTemplate;
+import java.util.Map;
+
 @Service
 @RequiredArgsConstructor
 public class VendorServiceImpl implements VendorService {
 
     private final VendorRepository vendorRepository;
     private final VendorMapper vendorMapper;
+    private final jakarta.servlet.http.HttpServletRequest httpServletRequest;
 
     @Override
     @Transactional
@@ -33,6 +40,32 @@ public class VendorServiceImpl implements VendorService {
         }
         if (vendorRepository.existsByPhone(request.getPhone())) {
             throw new DuplicateResourceException("Vendor with phone " + request.getPhone() + " already exists");
+        }
+
+        // 1. Provision user login details in auth-service
+        String authHeader = httpServletRequest.getHeader("Authorization");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        if (authHeader != null) {
+            headers.set("Authorization", authHeader);
+        }
+        String requestId = httpServletRequest.getHeader("X-Request-ID");
+        if (requestId != null) {
+            headers.set("X-Request-ID", requestId);
+        }
+
+        Map<String, String> userBody = Map.of(
+            "username", request.getEmail(),
+            "email", request.getEmail(),
+            "password", "", // Let auth-service auto-generate the password
+            "role", "VENDOR"
+        );
+
+        HttpEntity<Map<String, String>> entity = new HttpEntity<>(userBody, headers);
+        try {
+            new RestTemplate().postForEntity("http://localhost:9000/api/auth/users", entity, Void.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to provision vendor login account: " + e.getMessage());
         }
 
         Vendor vendor = vendorMapper.toEntity(request);
@@ -119,33 +152,68 @@ public class VendorServiceImpl implements VendorService {
     @Override
     @Transactional(readOnly = true)
     public Page<VendorResponse> getAllVendors(int page, int size, String sortBy, String direction) {
+        String role = getLoggedInRole();
+        String username = getLoggedInUsername();
+
         Sort sort = Sort.by(Sort.Direction.fromString(direction), sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
+
+        if ("RECRUITER".equalsIgnoreCase(role)) {
+            return vendorRepository.findByCreatedBy(username, pageable).map(vendorMapper::toResponse);
+        }
         return vendorRepository.findAll(pageable).map(vendorMapper::toResponse);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Page<VendorResponse> searchVendors(String query, int page, int size, String sortBy, String direction) {
+        String role = getLoggedInRole();
+        String username = getLoggedInUsername();
+
         Sort sort = Sort.by(Sort.Direction.fromString(direction), sortBy);
         Pageable pageable = PageRequest.of(page, size, sort);
 
         Specification<Vendor> spec = (root, criteriaQuery, criteriaBuilder) -> {
-            if (query == null || query.trim().isEmpty()) {
-                return criteriaBuilder.conjunction();
+            jakarta.persistence.criteria.Predicate predicate = criteriaBuilder.conjunction();
+            if (query != null && !query.trim().isEmpty()) {
+                String searchPattern = "%" + query.toLowerCase() + "%";
+                predicate = criteriaBuilder.or(
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("vendorName")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("companyName")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("vendorCode")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("email")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("phone")), searchPattern),
+                        criteriaBuilder.like(criteriaBuilder.lower(root.get("city")), searchPattern)
+                );
             }
-            String searchPattern = "%" + query.toLowerCase() + "%";
-            return criteriaBuilder.or(
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("vendorName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("companyName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("vendorCode")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("email")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("phone")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("city")), searchPattern)
-            );
+            if ("RECRUITER".equalsIgnoreCase(role)) {
+                predicate = criteriaBuilder.and(predicate, criteriaBuilder.equal(root.get("createdBy"), username));
+            }
+            return predicate;
         };
 
         return vendorRepository.findAll(spec, pageable).map(vendorMapper::toResponse);
+    }
+
+    private String getLoggedInUsername() {
+        org.springframework.security.core.Authentication authentication = 
+            org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
+        }
+        return authentication.getName();
+    }
+
+    private String getLoggedInRole() {
+        org.springframework.security.core.Authentication authentication = 
+            org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
+        }
+        return authentication.getAuthorities().stream()
+                .map(a -> a.getAuthority().replace("ROLE_", ""))
+                .findFirst()
+                .orElse(null);
     }
 
     private String generateUniqueVendorCode() {
@@ -156,5 +224,10 @@ public class VendorServiceImpl implements VendorService {
             exists = vendorRepository.findByVendorCode(code).isPresent();
         } while (exists);
         return code;
+    }
+
+    @Override
+    public long getVendorCount() {
+        return vendorRepository.count();
     }
 }

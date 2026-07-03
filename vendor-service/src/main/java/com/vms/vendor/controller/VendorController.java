@@ -23,7 +23,7 @@ public class VendorController {
     private final VendorService vendorService;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     public ResponseEntity<ApiResponse<VendorResponse>> createVendor(
             @Valid @RequestBody VendorRequest request,
             @AuthenticationPrincipal UserDetails principal) {
@@ -38,7 +38,7 @@ public class VendorController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     public ResponseEntity<ApiResponse<Page<VendorResponse>>> getAllVendors(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -96,7 +96,7 @@ public class VendorController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<Void>> deleteVendor(@PathVariable Long id) {
         vendorService.deleteVendor(id);
         ApiResponse<Void> response = ApiResponse.<Void>builder()
@@ -107,7 +107,7 @@ public class VendorController {
     }
 
     @PatchMapping("/{id}/activate")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<VendorResponse>> activateVendor(@PathVariable Long id) {
         VendorResponse activated = vendorService.activateVendor(id);
         ApiResponse<VendorResponse> response = ApiResponse.<VendorResponse>builder()
@@ -119,7 +119,7 @@ public class VendorController {
     }
 
     @PatchMapping("/{id}/deactivate")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN')")
     public ResponseEntity<ApiResponse<VendorResponse>> deactivateVendor(@PathVariable Long id) {
         VendorResponse deactivated = vendorService.deactivateVendor(id);
         ApiResponse<VendorResponse> response = ApiResponse.<VendorResponse>builder()
@@ -131,7 +131,7 @@ public class VendorController {
     }
 
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER')")
     public ResponseEntity<ApiResponse<Page<VendorResponse>>> searchVendors(
             @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "0") int page,
@@ -159,5 +159,12 @@ public class VendorController {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    @GetMapping("/count")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
+    public ResponseEntity<?> getVendorCount() {
+        long count = vendorService.getVendorCount();
+        return ResponseEntity.ok(java.util.Map.of("count", count));
     }
 }

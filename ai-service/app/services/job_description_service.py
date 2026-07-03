@@ -25,7 +25,7 @@ class JobDescriptionService:
 
         # 1. Prepare Prompts
         messages = [
-            {"role": "system", "content": JOB_DESCRIPTION_SYSTEM_PROMPT},
+            {"role": "system", "content": PromptLoader.load_prompt("job_description")},
             {"role": "user", "content": build_job_description_user_prompt(request.model_dump())}
         ]
 
@@ -67,6 +67,6 @@ class JobDescriptionService:
             equalOpportunityStatement=parsed_data.get("equalOpportunityStatement")
         )
 
-# Import build_job_description_user_prompt and JOB_DESCRIPTION_SYSTEM_PROMPT at bottom to avoid circular dependencies
-from app.prompts.job_description_prompt import JOB_DESCRIPTION_SYSTEM_PROMPT, build_job_description_user_prompt
+from app.prompts.job_description_prompt import build_job_description_user_prompt
+from app.utils.prompt_loader import PromptLoader
 job_description_service = JobDescriptionService()

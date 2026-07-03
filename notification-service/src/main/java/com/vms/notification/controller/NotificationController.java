@@ -1,15 +1,15 @@
-package com.vms.job.controller;
+package com.vms.notification.controller;
 
-import com.vms.job.dto.ApiResponse;
-import com.vms.job.entity.Notification;
-import com.vms.job.service.NotificationService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import com.vms.notification.dto.ApiResponse;
+import com.vms.notification.dto.NotificationRequest;
+import com.vms.notification.entity.Notification;
+import com.vms.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -17,16 +17,14 @@ import java.util.List;
 @RequestMapping("/api/notifications")
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "Notification System Controller", description = "REST APIs for querying and updating user alert logs")
 public class NotificationController {
 
     private final NotificationService notificationService;
 
     @GetMapping
-    @Operation(summary = "Get notification alerts history for the logged-in user")
     public ResponseEntity<ApiResponse<List<Notification>>> getUserNotifications(
             @AuthenticationPrincipal UserDetails principal) {
-        
+        log.info("Request received to fetch notifications for user: {}", principal.getUsername());
         List<Notification> notifs = notificationService.getNotificationsForUser(principal.getUsername());
         ApiResponse<List<Notification>> response = ApiResponse.<List<Notification>>builder()
                 .success(true)
@@ -37,10 +35,8 @@ public class NotificationController {
     }
 
     @GetMapping("/unread-count")
-    @Operation(summary = "Get count of unread alerts for the logged-in user")
     public ResponseEntity<ApiResponse<Long>> getUnreadCount(
             @AuthenticationPrincipal UserDetails principal) {
-        
         long count = notificationService.getUnreadCount(principal.getUsername());
         ApiResponse<Long> response = ApiResponse.<Long>builder()
                 .success(true)
@@ -51,10 +47,8 @@ public class NotificationController {
     }
 
     @PatchMapping("/{id}/read")
-    @Operation(summary = "Mark a specific notification as read")
     public ResponseEntity<ApiResponse<Void>> markAsRead(
             @PathVariable Long id) {
-        
         notificationService.markAsRead(id);
         ApiResponse<Void> response = ApiResponse.<Void>builder()
                 .success(true)
@@ -64,14 +58,25 @@ public class NotificationController {
     }
 
     @PostMapping("/mark-all-read")
-    @Operation(summary = "Mark all notification alerts for the logged-in user as read")
     public ResponseEntity<ApiResponse<Void>> markAllAsRead(
             @AuthenticationPrincipal UserDetails principal) {
-        
         notificationService.markAllAsRead(principal.getUsername());
         ApiResponse<Void> response = ApiResponse.<Void>builder()
                 .success(true)
                 .message("All notifications marked as read.")
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
+    // Endpoint for downstream microservices to create notifications (internal communication)
+    @PostMapping
+    public ResponseEntity<ApiResponse<Void>> createNotification(
+            @Validated @RequestBody NotificationRequest request) {
+        log.info("Request received to create notification for user: {}", request.getUsername());
+        notificationService.createNotification(request.getUsername(), request.getTitle(), request.getMessage());
+        ApiResponse<Void> response = ApiResponse.<Void>builder()
+                .success(true)
+                .message("Notification created successfully.")
                 .build();
         return ResponseEntity.ok(response);
     }

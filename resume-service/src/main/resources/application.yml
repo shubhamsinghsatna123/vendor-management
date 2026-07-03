@@ -1,37 +1,21 @@
-server:
-  port: 8083
-  servlet:
-    context-path: /
-
 spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
   application:
     name: resume-service
-
-  datasource:
-    url: jdbc:mysql://localhost:3306/vms_resume_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    username: root
-    password: root
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
   jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: true
+    open-in-view: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
-        format_sql: true
 
-  servlet:
-    multipart:
-      max-file-size: 10MB
-      max-request-size: 10MB
-
-# Custom File Storage Configuration
-file:
-  upload-dir: uploads/resumes
-
-app:
-  jwt:
-    secret: ${JWT_SECRET:vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey}
-    algorithm: HS256
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true

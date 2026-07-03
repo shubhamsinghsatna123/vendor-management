@@ -29,72 +29,237 @@ export default function Sidebar({ open, variant = 'permanent' }) {
   const { user } = useAuth();
   const location = useLocation();
 
-  const menuItems = [
-    {
-      text: 'Dashboard',
-      icon: <DashboardIcon fontSize="small" />,
-      path: '/dashboard',
-      roles: ['ADMIN', 'VENDOR', 'RECRUITER', 'CLIENT'],
-    },
-    {
-      text: 'Vendor Management',
-      icon: <GroupIcon fontSize="small" />,
-      path: '/vendors',
-      roles: ['ADMIN', 'RECRUITER'],
-    },
-    {
-      text: user?.role === 'VENDOR' ? 'Published Jobs' : 'Job Specifications',
-      icon: <WorkIcon fontSize="small" />,
-      path: '/jobs',
-      roles: ['ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR'],
-    },
-    {
-      text: user?.role === 'VENDOR' ? 'My Candidates' : 'Candidate Pool',
-      icon: <PersonIcon fontSize="small" />,
-      path: '/candidates',
-      roles: ['ADMIN', 'RECRUITER', 'VENDOR'],
-    },
-    {
-      text: 'Resume Upload',
-      icon: <CloudUploadIcon fontSize="small" />,
-      path: '/resumes/upload',
-      roles: ['ADMIN', 'VENDOR'],
-    },
-    {
-      text: user?.role === 'VENDOR' ? 'Submission History' : 'Submissions Workspace',
-      icon: <FileCopyIcon fontSize="small" />,
-      path: '/submissions',
-      roles: ['ADMIN', 'VENDOR', 'RECRUITER'],
-    },
-    {
-      text: 'Duplicate Warnings',
-      icon: <WarningIcon fontSize="small" />,
-      path: '/duplicates',
-      roles: ['ADMIN', 'RECRUITER'],
-    },
-    {
-      text: user?.role === 'VENDOR' ? 'My Reports' : 'Reports & Exports',
-      icon: <AssessmentIcon fontSize="small" />,
-      path: '/reports',
-      roles: ['ADMIN', 'RECRUITER', 'VENDOR'],
-    },
-    {
-      text: 'Analytics',
-      icon: <AnalyticsIcon fontSize="small" />,
-      path: '/analytics',
-      roles: ['ADMIN', 'RECRUITER'],
-    },
-    {
-      text: 'Settings',
-      icon: <SettingsIcon fontSize="small" />,
-      path: '/settings',
-      roles: ['ADMIN', 'VENDOR', 'RECRUITER', 'CLIENT'],
-    },
-  ];
+  let menuItems = [];
 
-  const filteredItems = menuItems.filter(
-    (item) => user && item.roles.includes(user.role)
-  );
+  if (user?.role === 'SUPER_ADMIN') {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Admin Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/admins',
+      },
+      {
+        text: 'Recruiter Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/recruiters',
+      },
+      {
+        text: 'System Settings',
+        icon: <SettingsIcon fontSize="small" />,
+        path: '/settings',
+      },
+      {
+        text: 'Reports',
+        icon: <AssessmentIcon fontSize="small" />,
+        path: '/reports',
+      },
+      {
+        text: 'Profile',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  } else if (user?.role === 'ADMIN') {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Admin Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/admins',
+      },
+      {
+        text: 'Recruiter Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/recruiters',
+      },
+      {
+        text: 'Vendor Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/vendors',
+      },
+      {
+        text: 'Jobs / Positions',
+        icon: <WorkIcon fontSize="small" />,
+        path: '/jobs',
+      },
+      {
+        text: 'Candidate Pool',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/candidates',
+      },
+      {
+        text: 'Submissions Workspace',
+        icon: <FileCopyIcon fontSize="small" />,
+        path: '/submissions',
+      },
+      {
+        text: 'Reports & Exports',
+        icon: <AssessmentIcon fontSize="small" />,
+        path: '/reports',
+      },
+      {
+        text: 'System Settings',
+        icon: <SettingsIcon fontSize="small" />,
+        path: '/settings',
+      },
+      {
+        text: 'Profile Settings',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  } else if (user?.role === 'CLIENT_ADMIN') {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Jobs / Positions',
+        icon: <WorkIcon fontSize="small" />,
+        path: '/jobs',
+      },
+      {
+        text: 'Candidate Pool',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/candidates',
+      },
+      {
+        text: 'Reports & Exports',
+        icon: <AssessmentIcon fontSize="small" />,
+        path: '/reports',
+      },
+      {
+        text: 'Profile Settings',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  } else if (user?.role === 'VENDOR_ADMIN') {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Recruiter Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/recruiters',
+      },
+      {
+        text: 'Assigned Jobs',
+        icon: <WorkIcon fontSize="small" />,
+        path: '/jobs',
+      },
+      {
+        text: 'Submit Candidate',
+        icon: <CloudUploadIcon fontSize="small" />,
+        path: '/resumes/upload',
+      },
+      {
+        text: 'My Submissions',
+        icon: <FileCopyIcon fontSize="small" />,
+        path: '/submissions',
+      },
+      {
+        text: 'Company Profile',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  } else if (user?.role === 'RECRUITER') {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Vendor Management',
+        icon: <GroupIcon fontSize="small" />,
+        path: '/vendors',
+      },
+      {
+        text: 'Jobs / Positions',
+        icon: <WorkIcon fontSize="small" />,
+        path: '/jobs',
+      },
+      {
+        text: 'Candidate Pool',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/candidates',
+      },
+      {
+        text: 'Resume AI Parser',
+        icon: <CloudUploadIcon fontSize="small" />,
+        path: '/ai/resume-parser',
+      },
+      {
+        text: 'Submissions Workspace',
+        icon: <FileCopyIcon fontSize="small" />,
+        path: '/submissions',
+      },
+      {
+        text: 'Duplicate Warnings',
+        icon: <WarningIcon fontSize="small" />,
+        path: '/duplicates',
+      },
+      {
+        text: 'Reports & Exports',
+        icon: <AssessmentIcon fontSize="small" />,
+        path: '/reports',
+      },
+      {
+        text: 'Profile Settings',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  } else if (user?.role === 'CLIENT_USER') {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Jobs / Positions',
+        icon: <WorkIcon fontSize="small" />,
+        path: '/jobs',
+      },
+      {
+        text: 'Profile Settings',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  } else {
+    menuItems = [
+      {
+        text: 'Dashboard',
+        icon: <DashboardIcon fontSize="small" />,
+        path: '/dashboard',
+      },
+      {
+        text: 'Profile Settings',
+        icon: <PersonIcon fontSize="small" />,
+        path: '/profile',
+      },
+    ];
+  }
+
+  const filteredItems = menuItems;
 
   return (
     <Drawer

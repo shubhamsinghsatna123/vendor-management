@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +44,17 @@ public class JwtTokenProvider {
         claims.put("userId", user.getId());
         claims.put("email", user.getEmail());
         claims.put("role", role);
-        claims.put("authorities", Collections.singletonList(authority));
+        claims.put("organizationId", user.getOrganizationId());
+
+        java.util.List<String> authorities = new java.util.ArrayList<>();
+        authorities.add(authority);
+        if (user.getRole() != null && user.getRole().getPermissions() != null) {
+            user.getRole().getPermissions().forEach(permission -> {
+                authorities.add(permission.getName());
+            });
+        }
+        claims.put("authorities", authorities);
+
         if ("VENDOR".equals(role)) {
             claims.put("vendorId", user.getUsername());
         }
@@ -90,7 +99,7 @@ public class JwtTokenProvider {
     }
 
     private String normalizeRole(Role role) {
-        return role == null ? null : normalizeRole(role.name());
+        return role == null ? null : normalizeRole(role.getName());
     }
 
     private String normalizeRole(String role) {

@@ -14,8 +14,8 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     // Load persisted session on component mount
-    const storedUser = localStorage.getItem('user');
-    const token = localStorage.getItem('accessToken');
+    const storedUser = sessionStorage.getItem('user');
+    const token = sessionStorage.getItem('accessToken');
     if (storedUser && token) {
       const parsedUser = JSON.parse(storedUser);
       setUser({ ...parsedUser, role: normalizeRole(parsedUser.role) });
@@ -29,23 +29,49 @@ export const AuthProvider = ({ children }) => {
     
     const userData = { id, username, email, role: normalizeRole(role) };
     setUser(userData);
-    localStorage.setItem('accessToken', accessToken);
-    localStorage.setItem('refreshToken', refreshToken);
-    localStorage.setItem('user', JSON.stringify(userData));
+    sessionStorage.setItem('accessToken', accessToken);
+    sessionStorage.setItem('refreshToken', refreshToken);
+    sessionStorage.setItem('user', JSON.stringify(userData));
     return userData;
   };
 
   const register = async (username, email, password, role) => {
-    const response = await API.post('/api/auth/register', { username, email, password, role });
+    const response = await API.post('/api/auth/users', { username, email, password, role });
     return response.data;
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('refreshToken');
+    sessionStorage.removeItem('user');
   };
+
+  // Inactivity idle timeout (15 minutes of user inactivity logs user out automatically)
+  useEffect(() => {
+    if (!user) return;
+
+    let timeoutId;
+    const idleTimeout = 15 * 60 * 1000; // 15 mins
+
+    const resetTimer = () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        console.warn("User has been inactive for 15 minutes. Automatically logging out...");
+        logout();
+      }, idleTimeout);
+    };
+
+    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+    events.forEach(event => document.addEventListener(event, resetTimer));
+
+    resetTimer();
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      events.forEach(event => document.removeEventListener(event, resetTimer));
+    };
+  }, [user]);
 
   const forgotPassword = async (email) => {
     const response = await API.post('/api/auth/forgot-password', { email });

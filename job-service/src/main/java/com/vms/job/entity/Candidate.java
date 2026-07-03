@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
@@ -14,7 +14,8 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Candidate {
+@EqualsAndHashCode(callSuper = false)
+public class Candidate extends BaseAuditEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,6 +49,4 @@ public class Candidate {
     @Column(name = "education", columnDefinition = "TEXT")
     private String education;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
 }

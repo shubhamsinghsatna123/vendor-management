@@ -1,6 +1,6 @@
-package com.vms.job.repository;
+package com.vms.notification.repository;
 
-import com.vms.job.entity.Notification;
+import com.vms.notification.entity.Notification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.List;

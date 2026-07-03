@@ -4,8 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "submissions")
@@ -13,7 +13,8 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Submission {
+@EqualsAndHashCode(callSuper = false)
+public class Submission extends BaseAuditEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,6 +41,4 @@ public class Submission {
     @Column(name = "duplicate_reason", length = 500)
     private String duplicateReason;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
 }

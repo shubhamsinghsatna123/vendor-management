@@ -36,6 +36,7 @@ export default function JobForm({ open, onClose, job, onSave }) {
     priority: 'MEDIUM',
     primarySkills: '',
     secondarySkills: '',
+    assignedVendorIds: '',
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -56,6 +57,7 @@ export default function JobForm({ open, onClose, job, onSave }) {
           priority: job.priority || 'MEDIUM',
           primarySkills: job.primarySkills ? job.primarySkills.join(', ') : '',
           secondarySkills: job.secondarySkills ? job.secondarySkills.join(', ') : '',
+          assignedVendorIds: job.assignedVendorIds ? job.assignedVendorIds.join(', ') : '',
         });
       } else {
         setFormData(initialFormState);
@@ -100,10 +102,15 @@ export default function JobForm({ open, onClose, job, onSave }) {
       .map(s => s.trim())
       .filter(s => s.length > 0);
 
+    const assignedVendorIdsList = formData.assignedVendorIds.split(',')
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
     const payload = {
       ...formData,
       primarySkills: primarySkillsList,
       secondarySkills: secondarySkillsList,
+      assignedVendorIds: assignedVendorIdsList,
     };
 
     setLoading(true);
@@ -281,6 +288,17 @@ export default function JobForm({ open, onClose, job, onSave }) {
                 value={formData.secondarySkills}
                 onChange={handleChange}
                 helperText="Preferred secondary/good-to-know skills."
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                name="assignedVendorIds"
+                label="Assign Partner Vendors (Comma Separated Emails)"
+                placeholder="e.g. vendor@vms.com, vendor2@vms.com"
+                value={formData.assignedVendorIds}
+                onChange={handleChange}
+                helperText="Only vendors listed here will be allowed to view and submit candidates to this job."
               />
             </Grid>
           </Grid>

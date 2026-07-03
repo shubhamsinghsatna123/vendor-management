@@ -24,7 +24,7 @@ public class CandidateController {
     private final com.vms.job.repository.JobRepository jobRepository;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
     @Operation(summary = "List all Candidate Profiles with dynamic paging and search queries")
     public ResponseEntity<ApiResponse<Page<Candidate>>> getAllCandidates(
             @RequestParam(defaultValue = "0") int page,
@@ -57,7 +57,7 @@ public class CandidateController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
     @Operation(summary = "Get Candidate Profile details by unique ID")
     public ResponseEntity<ApiResponse<Candidate>> getCandidateById(@PathVariable Long id) {
         Candidate candidate = candidateService.getCandidateById(id);
@@ -71,7 +71,7 @@ public class CandidateController {
     }
 
     @GetMapping("/{id}/submissions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ADMIN', 'RECRUITER', 'CLIENT', 'VENDOR')")
     @Operation(summary = "Get candidate submissions log by candidate ID")
     public ResponseEntity<ApiResponse<java.util.List<java.util.Map<String, Object>>>> getCandidateSubmissions(
             @PathVariable Long id) {

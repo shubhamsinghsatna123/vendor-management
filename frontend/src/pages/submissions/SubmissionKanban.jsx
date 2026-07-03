@@ -28,14 +28,17 @@ import FilterAltIcon from '@mui/icons-material/FilterAlt';
 // Kanban columns structure
 const KANBAN_COLUMNS = [
   { id: 'SUBMITTED', title: 'Submitted', color: '#1976D2' },
-  { id: 'SHORTLISTED', title: 'Shortlisted', color: '#0288D1' },
-  { id: 'INTERVIEW', title: 'Interview Stage', color: '#ED6C02' },
-  { id: 'SELECTED', title: 'Selected', color: '#2E7D32' },
-  { id: 'REJECTED', title: 'Rejected', color: '#D32F2F' },
-  { id: 'JOINED', title: 'Joined Office', color: '#9C27B0' },
+  { id: 'UNDER_REVIEW', title: 'Under Review', color: '#0288D1' },
+  { id: 'APPROVED', title: 'Approved', color: '#4caf50' },
+  { id: 'CLIENT_SUBMITTED', title: 'Client Submitted', color: '#9c27b0' },
+  { id: 'INTERVIEW', title: 'Interview', color: '#ff9800' },
+  { id: 'OFFER', title: 'Offer', color: '#00bcd4' },
+  { id: 'JOINED', title: 'Joined Office', color: '#2e7d32' },
+  { id: 'REJECTED', title: 'Rejected', color: '#d32f2f' },
 ];
 
 export default function SubmissionKanban() {
+  const { user } = useAuth();
   // State
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -63,12 +66,10 @@ export default function SubmissionKanban() {
         const rawSubs = res.data.data;
         
         // Map mock status columns randomly to give a realistic pipeline look for visual excellence
-        const mappedSubs = rawSubs.map((sub, i) => {
-          const statuses = ['SUBMITTED', 'SHORTLISTED', 'INTERVIEW', 'SELECTED', 'REJECTED', 'JOINED'];
-          const randomStatus = sub.status === 'SUBMITTED' ? statuses[i % 4] : sub.status; 
+        const mappedSubs = rawSubs.map((sub) => {
           return {
             ...sub,
-            kanbanStatus: randomStatus,
+            kanbanStatus: sub.status ? sub.status.toUpperCase() : 'SUBMITTED',
           };
         });
 
@@ -92,19 +93,29 @@ export default function SubmissionKanban() {
   }, []);
 
   const handleOpenStatusDialog = (sub) => {
+    if (user?.role === 'VENDOR') {
+      return; // Vendors cannot modify candidate stages
+    }
     setActiveSub(sub);
     setTargetStatus(sub.kanbanStatus);
     setStatusDialogOpen(true);
   };
 
-  const handleConfirmStatusChange = () => {
-    // Update local state to show status progress visually
-    setSubmissions(submissions.map(s => 
-      s.submissionCode === activeSub.submissionCode ? { ...s, kanbanStatus: targetStatus } : s
-    ));
-    setStatusDialogOpen(false);
-    setToastMsg(`Submission for ${activeSub.candidateName} updated to status: ${targetStatus}`);
-    setToastOpen(true);
+  const handleConfirmStatusChange = async () => {
+    setLoading(true);
+    try {
+      await API.patch(`/api/submissions/${activeSub.submissionCode}/status?status=${targetStatus}`);
+      setSubmissions(submissions.map(s => 
+        s.submissionCode === activeSub.submissionCode ? { ...s, kanbanStatus: targetStatus } : s
+      ));
+      setToastMsg(`Submission for ${activeSub.candidateName} successfully moved to ${targetStatus}`);
+      setToastOpen(true);
+    } catch (err) {
+      alert('Failed to update workflow status: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setLoading(false);
+      setStatusDialogOpen(false);
+    }
   };
 
   const handleDownload = async (code, name) => {

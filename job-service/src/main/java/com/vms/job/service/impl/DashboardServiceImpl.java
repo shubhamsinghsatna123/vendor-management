@@ -7,10 +7,17 @@ import com.vms.job.entity.Submission;
 import com.vms.job.repository.CandidateRepository;
 import com.vms.job.repository.JobRepository;
 import com.vms.job.repository.SubmissionRepository;
+import com.vms.job.repository.ClientRepository;
 import com.vms.job.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import com.vms.job.util.SecurityUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -26,6 +33,94 @@ public class DashboardServiceImpl implements DashboardService {
     private final JobRepository jobRepository;
     private final CandidateRepository candidateRepository;
     private final SubmissionRepository submissionRepository;
+    private final ClientRepository clientRepository;
+    private final RestTemplate restTemplate;
+
+    private long fetchRecruiterCount() {
+        try {
+            HttpHeaders headers = getHeaders();
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+            ResponseEntity<Map> response = restTemplate.exchange(
+                "http://localhost:9000/api/users/count?role=RECRUITER",
+                HttpMethod.GET,
+                entity,
+                Map.class
+            );
+            if (response.getBody() != null && response.getBody().get("count") != null) {
+                return ((Number) response.getBody().get("count")).longValue();
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to fetch recruiter count: " + e.getMessage());
+        }
+        return 0L;
+    }
+
+    private long fetchVendorCount() {
+        try {
+            HttpHeaders headers = getHeaders();
+            HttpEntity<Void> entity = new HttpEntity<>(headers);
+            ResponseEntity<Map> response = restTemplate.exchange(
+                "http://localhost:9000/api/vendors/count",
+                HttpMethod.GET,
+                entity,
+                Map.class
+            );
+            if (response.getBody() != null && response.getBody().get("count") != null) {
+                return ((Number) response.getBody().get("count")).longValue();
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to fetch vendor count: " + e.getMessage());
+        }
+        return 0L;
+    }
+
+    private HttpHeaders getHeaders() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        try {
+            jakarta.servlet.http.HttpServletRequest request = 
+                ((org.springframework.web.context.request.ServletRequestAttributes) 
+                    org.springframework.web.context.request.RequestContextHolder.getRequestAttributes())
+                .getRequest();
+            String authHeader = request.getHeader("Authorization");
+            if (authHeader != null) {
+                headers.set("Authorization", authHeader);
+            }
+        } catch (Exception e) {
+            // ignore context lookup failure outside web request threads (e.g. testing)
+        }
+        return headers;
+    }
+
+    private String calculateEstimatedArr() {
+        List<Submission> joinedSubmissions = submissionRepository.findByStatus("JOINED");
+        long totalArr = 0;
+        for (Submission sub : joinedSubmissions) {
+            if (sub.getJobId() != null) {
+                long budget = jobRepository.findById(sub.getJobId())
+                        .map(Job::getBudget)
+                        .map(this::parseBudget)
+                        .orElse(0L);
+                totalArr += budget;
+            }
+        }
+        return "$" + String.format("%,d", totalArr);
+    }
+
+    private long parseBudget(String budget) {
+        if (budget == null || budget.isBlank()) {
+            return 0L;
+        }
+        String clean = budget.replaceAll("[^\\d]", "");
+        if (clean.isEmpty()) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(clean);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
+    }
 
     @Override
     public DashboardStatsDto getDashboardStats() {
@@ -37,7 +132,11 @@ public class DashboardServiceImpl implements DashboardService {
         String role = SecurityUtils.getLoggedInRole();
         String username = SecurityUtils.getLoggedInUsername();
 
-        long totalVendors;
+        long totalVendors = 0;
+        long totalRecruiters = 0;
+        long totalClients = 0;
+        String arrRevenue = "$0";
+
         long totalJobs;
         long activeJobs;
         long closedJobs;
@@ -54,6 +153,10 @@ public class DashboardServiceImpl implements DashboardService {
         if ("VENDOR".equalsIgnoreCase(role)) {
             // Vendor statistics
             totalVendors = 1;
+            totalRecruiters = fetchRecruiterCount();
+            totalClients = clientRepository.count();
+            arrRevenue = calculateEstimatedArr();
+
             totalJobs = jobRepository.countByStatus("PUBLISHED");
             activeJobs = totalJobs;
             closedJobs = 0;
@@ -70,6 +173,10 @@ public class DashboardServiceImpl implements DashboardService {
             rawSubmissions = submissionRepository.findTop10ByVendorIdOrderByCreatedAtDesc(username);
         } else if ("RECRUITER".equalsIgnoreCase(role)) {
             String recruiterId = SecurityUtils.getLoggedInUserId();
+            totalRecruiters = fetchRecruiterCount();
+            totalClients = clientRepository.count();
+            arrRevenue = calculateEstimatedArr();
+
             totalJobs = jobRepository.countByAssignedRecruiterId(recruiterId);
             activeJobs = jobRepository.countByAssignedRecruiterIdAndStatus(recruiterId, "PUBLISHED");
             closedJobs = jobRepository.countByAssignedRecruiterIdAndStatus(recruiterId, "CLOSED");
@@ -87,15 +194,17 @@ public class DashboardServiceImpl implements DashboardService {
             rawCandidates = candidateRepository.findTop10ByAssignedRecruiterId(recruiterId);
             rawSubmissions = submissionRepository.findTop10ByJobAssignedRecruiterIdOrderByCreatedAtDesc(recruiterId);
         } else {
-            // Global statistics (Admin/Recruiter)
+            // Global statistics (Admin/Super Admin)
+            totalVendors = fetchVendorCount();
+            totalRecruiters = fetchRecruiterCount();
+            totalClients = clientRepository.count();
+            arrRevenue = calculateEstimatedArr();
+
             totalJobs = jobRepository.count();
             activeJobs = jobRepository.countByStatus("PUBLISHED");
             closedJobs = jobRepository.countByStatus("CLOSED");
             totalCandidates = candidateRepository.count();
             duplicateCandidates = submissionRepository.countByStatus("DUPLICATE");
-
-            List<String> distinctVendors = submissionRepository.findDistinctVendorIds();
-            totalVendors = distinctVendors != null ? distinctVendors.size() : 0;
 
             todayUploads = submissionRepository.countByCreatedAtAfter(oneDayAgo);
             weeklyUploads = submissionRepository.countByCreatedAtAfter(oneWeekAgo);
@@ -213,6 +322,9 @@ public class DashboardServiceImpl implements DashboardService {
                 .todayUploads(todayUploads)
                 .weeklyUploads(weeklyUploads)
                 .monthlyUploads(monthlyUploads)
+                .totalRecruiters(totalRecruiters)
+                .totalClients(totalClients)
+                .arrRevenue(arrRevenue)
                 .recentJobs(recentJobs)
                 .recentCandidates(recentCandidates)
                 .recentUploads(recentUploads)

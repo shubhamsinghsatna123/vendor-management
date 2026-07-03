@@ -1,9 +1,9 @@
-package com.vms.job.service.impl;
+package com.vms.notification.service.impl;
 
-import com.vms.job.entity.Notification;
-import com.vms.job.exception.ResourceNotFoundException;
-import com.vms.job.repository.NotificationRepository;
-import com.vms.job.service.NotificationService;
+import com.vms.notification.entity.Notification;
+import com.vms.notification.exception.ResourceNotFoundException;
+import com.vms.notification.repository.NotificationRepository;
+import com.vms.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +55,6 @@ public class NotificationServiceImpl implements NotificationService {
                 .title(title)
                 .message(message)
                 .isRead(false)
-                .createdAt(LocalDateTime.now())
                 .build();
         notificationRepository.save(notif);
     }

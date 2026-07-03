@@ -15,4 +15,5 @@ public interface VendorService {
     VendorResponse deactivateVendor(Long id);
     Page<VendorResponse> getAllVendors(int page, int size, String sortBy, String direction);
     Page<VendorResponse> searchVendors(String query, int page, int size, String sortBy, String direction);
+    long getVendorCount();
 }

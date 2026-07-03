@@ -21,6 +21,9 @@ public class DashboardStatsDto {
     private long todayUploads;
     private long weeklyUploads;
     private long monthlyUploads;
+    private long totalRecruiters;
+    private long totalClients;
+    private String arrRevenue;
     
     private List<JobSummary> recentJobs;
     private List<CandidateSummary> recentCandidates;

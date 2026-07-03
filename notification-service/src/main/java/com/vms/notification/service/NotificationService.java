@@ -1,6 +1,6 @@
-package com.vms.job.service;
+package com.vms.notification.service;
 
-import com.vms.job.entity.Notification;
+import com.vms.notification.entity.Notification;
 import java.util.List;
 
 public interface NotificationService {

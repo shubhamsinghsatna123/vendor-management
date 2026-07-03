@@ -5,7 +5,7 @@ import os
 from datetime import datetime
 from app.clients.openai_client import groq_client
 from app.clients.redis_client import redis_client
-from app.prompts.resume_parser_prompt import RESUME_PARSER_SYSTEM_PROMPT
+from app.utils.prompt_loader import PromptLoader
 from app.schemas.resume import ResumeParseResponse
 from app.utils.file_parser import FileParser
 from fastapi import HTTPException, status
@@ -61,7 +61,7 @@ class ResumeService:
         # 5. Cache miss: Request LLM completions
         logger.info(f"Cache miss for resume parsing. Requesting LLM completions for key: {cache_key}")
         messages = [
-            {"role": "system", "content": RESUME_PARSER_SYSTEM_PROMPT},
+            {"role": "system", "content": PromptLoader.load_prompt("resume_parser")},
             {"role": "user", "content": f"Please parse this resume text:\n\n{raw_text}"}
         ]
 

@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 public class JwtTokenProvider {
 
-    @Value("${app.jwt.secret}")
+    @Value("${security.jwt.secret}")
     private String jwtSecret;
 
     private SecretKey getSigningKey() {

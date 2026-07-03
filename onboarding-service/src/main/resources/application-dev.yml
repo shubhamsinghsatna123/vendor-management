@@ -1,0 +1,32 @@
+server:
+  port: 8086
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/vms_onboarding_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: root
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+security:
+  jwt:
+    secret: vmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkeyvmssecretkey
+    accessTokenExpiration: 900000 # 15 minutes
+    refreshTokenExpiration: 604800000 # 7 days
+
+invite:
+  token:
+    expiration: 86400000 # 24 hours
+
+services:
+  notification-service:
+    url: http://localhost:8085
+  auth-service:
+    url: http://localhost:8080

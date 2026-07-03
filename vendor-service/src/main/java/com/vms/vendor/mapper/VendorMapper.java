@@ -55,8 +55,8 @@ public class VendorMapper {
                 .website(vendor.getWebsite())
                 .status(vendor.getStatus())
                 .isActive(vendor.isActive())
-                .createdDate(vendor.getCreatedDate())
-                .updatedDate(vendor.getUpdatedDate())
+                .createdDate(vendor.getCreatedAt())
+                .updatedDate(vendor.getUpdatedAt())
                 .createdBy(vendor.getCreatedBy())
                 .build();
     }

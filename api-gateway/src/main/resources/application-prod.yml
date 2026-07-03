@@ -1,0 +1,53 @@
+server:
+  port: ${PORT:9000}
+
+spring:
+  cloud:
+    gateway:
+      default-filters:
+        - SecureHeaders
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials RETAIN_UNIQUE
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: ${CORS_ALLOWED_ORIGINS:*}
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8080}
+          predicates:
+            - Path=/api/auth/**, /api/users/**, /api/test/**
+        - id: job-service
+          uri: ${JOB_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/jobs/**, /api/submissions/**, /api/dashboard/**, /api/candidates/**, /api/reports/**
+        - id: vendor-service
+          uri: ${VENDOR_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/vendors/**
+        - id: resume-service
+          uri: ${RESUME_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/resumes/**
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/notifications/**
+        - id: ai-service
+          uri: ${AI_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/**
+
+logging:
+  level:
+    org.springframework.cloud.gateway: WARN
+    org.springframework.web: WARN
+    com.vms.gateway: INFO

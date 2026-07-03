@@ -16,4 +16,5 @@ public interface VendorRepository extends JpaRepository<Vendor, Long>, JpaSpecif
     boolean existsByPhone(String phone);
     boolean existsByEmailAndIdNot(String email, Long id);
     boolean existsByPhoneAndIdNot(String phone, Long id);
+    org.springframework.data.domain.Page<Vendor> findByCreatedBy(String createdBy, org.springframework.data.domain.Pageable pageable);
 }
