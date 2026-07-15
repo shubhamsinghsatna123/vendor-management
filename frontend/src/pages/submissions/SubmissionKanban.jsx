@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import API from '../../services/api';
 import resumeService from '../../services/resumeService';
+import { useAuth } from '../../context/AuthContext';
 import {
   Box,
   Typography,
